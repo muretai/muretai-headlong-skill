@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# muretai thinker — start: launch the inbound bridge (node `wait --json` -> `chat send`).
+# Run by `thinkers start` on the host. Idempotent: an alive pid is left alone. Writes
+# $THINKER_DIR/pid so `thinkers` tracks it (run/thinkers/muretai.pid).
+set -u
+THINKER_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck disable=SC1091
+. "$THINKER_DIR/muretai.env"
+PYBIN="$MURETAI_HOME/.venv/bin/python"; [ -x "$PYBIN" ] || PYBIN="python3"
+STATE_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/muretai"
+LOG_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/logs"
+mkdir -p "$STATE_DIR" "$LOG_DIR"
+if [ -f "$THINKER_DIR/pid" ] && kill -0 "$(cat "$THINKER_DIR/pid")" 2>/dev/null; then
+  echo "muretai bridge already running (pid $(cat "$THINKER_DIR/pid"))"
+  exit 0
+fi
+cd "$MURETAI_HOME"
+nohup "$PYBIN" -m agent.headlongbridge --as "$MURETAI_NAME" --bundle "$MURETAI_HOME" \
+  --identity "${IDENTITY_NAME:?IDENTITY_NAME is not set — run from an identity shell}" \
+  --state "$STATE_DIR" inbound >> "$LOG_DIR/muretai.log" 2>&1 &
+echo $! > "$THINKER_DIR/pid"
+echo "muretai bridge started (pid $!) — log: $LOG_DIR/muretai.log"

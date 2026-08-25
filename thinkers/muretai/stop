@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# muretai thinker — stop: end the inbound bridge started by `start`.
+set -u
+THINKER_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$THINKER_DIR/pid" ]; then
+  kill "$(cat "$THINKER_DIR/pid")" 2>/dev/null || true
+  rm -f "$THINKER_DIR/pid"
+fi
+exit 0

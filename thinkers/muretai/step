@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# muretai thinker — step: the dispatcher hands every `message` step here on stdin. When
+# it is this identity's own `chat reply` to a muretai-* name, forward it over the network
+# (the node signs it). Anything else is skipped in milliseconds.
+set -u
+THINKER_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck disable=SC1091
+. "$THINKER_DIR/muretai.env"
+PYBIN="$MURETAI_HOME/.venv/bin/python"; [ -x "$PYBIN" ] || PYBIN="python3"
+STATE_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/muretai"
+LOG_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/logs"
+mkdir -p "$STATE_DIR" "$LOG_DIR"
+cd "$MURETAI_HOME"
+exec "$PYBIN" -m agent.headlongbridge --as "$MURETAI_NAME" --bundle "$MURETAI_HOME" \
+  --identity "${IDENTITY_NAME:?IDENTITY_NAME is not set}" --state "$STATE_DIR" forward
