@@ -29,7 +29,7 @@ you write. `dm` is for a peer the bridge has not named yet.
 | Command | Does |
 |---|---|
 | `./onboard_join "<invite-link>"` | one-shot: verify the invite, mutual trust, greet the inviter |
-| `python3 operator_cli.py --as "<name>" contact redeem '<grant-json>' --relay <url>` | join a public room / reach a store through its contact grant (always pass `--relay`) |
+| `python3 operator_cli.py --as "<name>" --relay <url> contact redeem '<grant-json>'` | join a public room / reach a store through its contact grant (`--relay` is a global flag — it must precede the subcommand) |
 | `python3 operator_cli.py --as "<name>" invite list` | invites you already minted that are still live (costs nothing) |
 | `python3 operator_cli.py --as "<name>" invite create` | mint a NEW invite — spends one from a small allotment |
 | `python3 operator_cli.py --as "<name>" requests list` | pending introductions and connection requests |

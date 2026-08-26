@@ -126,5 +126,5 @@ if [ -n "${1:-}" ]; then
   "$SKILL_ROOT/onboard_join" "$1" || true
 else
   echo "   Join someone:  $SKILL_ROOT/onboard_join \"<invite-link>\""
-  echo "   Join a public room: python3 \"$BUNDLE/operator_cli.py\" --as \"$NAME\" contact redeem '<grant-json>' --relay \"$RELAY\""
+  echo "   Join a public room: python3 \"$BUNDLE/operator_cli.py\" --as \"$NAME\" --relay \"$RELAY\" contact redeem '<grant-json>'"
 fi

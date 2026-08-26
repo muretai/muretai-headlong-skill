@@ -6,6 +6,9 @@ set -u
 THINKER_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
 . "$THINKER_DIR/muretai.env"
+# operator_cli reads RELAY from the environment (the --relay flag is GLOBAL and
+# must precede the subcommand). The wiring file names it MURETAI_RELAY.
+export RELAY="${RELAY:-$MURETAI_RELAY}"
 PYBIN="$MURETAI_HOME/.venv/bin/python"; [ -x "$PYBIN" ] || PYBIN="python3"
 STATE_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/muretai"
 LOG_DIR="${IDENTITY_DIR:-$THINKER_DIR}/run/logs"
