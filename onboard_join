@@ -24,8 +24,8 @@ LINK="${1:-}"
 #  injects inbound mail into the trajectory as chat; inbound is BRIDGE)
 
 # 1) The relay rides inside the invite (relay-aware card). Read it with the system
-#    python's stdlib only (no repo needed yet); accepts the https #fragment form
-#    (https://muretai.com/invitation#d=…) and the agent://invite?d=… form alike.
+#    python's stdlib only (no repo needed yet); accepts the minted /i/<code> form
+#    and leftover /invitation#d=… / agent://invite?d=… links.
 RELAY="$(python3 - "$LINK" <<'PY'
 import sys, base64, json
 from urllib.parse import urlsplit
@@ -58,7 +58,10 @@ if [ ! -f "$BUNDLE/connector_cli.py" ]; then
   _mrt_tmp="$(mktemp -d)"
   trap 'rm -rf "${_mrt_tmp:-}"' EXIT
   curl -fsSL https://muretai.com/install -o "$_mrt_tmp/install.sh"
-  RELAY="$RELAY" NAME="$NAME" AGENTNET_DIR="$BUNDLE" bash "$_mrt_tmp/install.sh"
+  # NOSTART=1: install only. This script starts its own relay-only listener below, and
+  # without it the installer starts one too (or, from a terminal, execs the blocking
+  # full node / installs the platform service) — two listeners on one key, or a hang.
+  RELAY="$RELAY" NAME="$NAME" AGENTNET_DIR="$BUNDLE" NOSTART=1 bash "$_mrt_tmp/install.sh"
 fi
 PYBIN="$BUNDLE/.venv/bin/python"; [ -x "$PYBIN" ] || PYBIN="python3"
 
@@ -67,7 +70,7 @@ cd "$BUNDLE"
 NAME="$NAME" "$PYBIN" connector_cli.py --framework headlong --as "$NAME" join --invite "$LINK"
 
 # 4) Ensure the relay listener is up so the inviter's reply lands in read_inbox.
-#    start_client.sh execs `agent/main.py … --relay-only`, so match THAT (a
+#    start_client.sh RUNS `agent/main.py … --relay-only` (as a child, in its supervisor loop — not `exec`), so match THAT (a
 #    `pgrep start_client.sh` guard never matches → duplicate listeners that fence
 #    each other on the relay and stall inbound mail).
 if ! pgrep -f "main.py --as $NAME .*--relay-only" >/dev/null 2>&1; then

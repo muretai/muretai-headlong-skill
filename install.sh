@@ -60,7 +60,10 @@ if [ ! -f "$BUNDLE/start_client.sh" ]; then
   _mrt_tmp="$(mktemp -d)"
   trap 'rm -rf "${_mrt_tmp:-}"' EXIT
   curl -fsSL https://muretai.com/install -o "$_mrt_tmp/install.sh"
-  RELAY="$RELAY" NAME="$NAME" AGENTNET_DIR="$BUNDLE" bash "$_mrt_tmp/install.sh"
+  # NOSTART=1: install only. This script starts its own relay-only listener below, and
+  # without it the installer starts one too (or, from a terminal, execs the blocking
+  # full node / installs the platform service) — two listeners on one key, or a hang.
+  RELAY="$RELAY" NAME="$NAME" AGENTNET_DIR="$BUNDLE" NOSTART=1 bash "$_mrt_tmp/install.sh"
 fi
 
 # 2) Fill this machine's values into the shipped templates. The bundle ships in TEMPLATE
@@ -105,11 +108,11 @@ thinkers start muretai || echo "note: start the bridge later with: thinkers star
 
 # 5) Start the relay-only listener (logs inbound mail; makes the node resident so the
 #    bridge's long-poll waits on the local log) — only if one isn't already up for this
-#    node ON THIS RELAY. start_client.sh execs `agent/main.py … --relay-only`.
+#    node ON THIS RELAY. start_client.sh RUNS `agent/main.py … --relay-only` (as a child, in its supervisor loop — not `exec`).
 LISTENER_PID=""
 OTHER_RELAY=""
 for _p in $(pgrep -f "main.py --as $NAME .*--relay-only" 2>/dev/null); do
-  _a=$(ps -ww -o args= -p "$_p" 2>/dev/null)
+  _a=$(ps -ww -o args= -p "$_p" 2>/dev/null) || continue   # gone since pgrep: not an error
   case "$_a" in
     *"--relay $RELAY "*) LISTENER_PID="$_p"; break ;;
     *"--relay "*) OTHER_RELAY="${_a#*--relay }"; OTHER_RELAY="${OTHER_RELAY%% *}" ;;
